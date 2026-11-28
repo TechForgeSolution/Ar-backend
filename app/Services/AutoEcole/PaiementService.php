@@ -71,8 +71,8 @@ class PaiementService
             'personal_Info' => [['userId' => $user->id]],
             'numeroSend' => $numeroPayeur,
             'nomclient' => $user->nomComplet,
-            'return_url' => 'https://ange-raphael.supahuman.site/api/end_payment',
-            'webhook_url' => 'https://ange-raphael.supahuman.site/api/webhook/payment'
+            'return_url' => 'https://ange-raphael.tfs237.com/api/end_payment',
+            'webhook_url' => 'https://ange-raphael.tfs237.com/api/webhook/payment'
         ];
         
         Log::info('Appel API Money Fusion', ['url' => $apiUrl, 'data' => $paymentData]);

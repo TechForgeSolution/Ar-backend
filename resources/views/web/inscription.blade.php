@@ -1019,7 +1019,7 @@
                             </span>
                             <span class="checkbox-label">
                                 J'ai lu et j'approuve la
-                                <a href="https://ange-raphael.supahuman.site/politique.html" target="_blank" rel="noopener">politique de confidentialité</a>
+                                <a href="https://ange-raphael.tfs237.com/politique.html" target="_blank" rel="noopener">politique de confidentialité</a>
                             </span>
                         </label>
                         <span class="err-msg" id="err-politique"></span>
