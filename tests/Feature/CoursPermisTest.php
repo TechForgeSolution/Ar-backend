@@ -69,6 +69,63 @@ it('interdit à un apprenant A d’ouvrir ou terminer une leçon B', function ()
         ->and($service->marquerLeconTerminee($user, $lecon->id)['success'])->toBeFalse();
 });
 
+it('laisse le mobile gérer les blocages séquentiels des leçons et des quiz', function () {
+    $user = creerUtilisateurCours();
+    $module = creerModuleCours('permis_a');
+    $chapitrePrecedent = Chapitre::create([
+        'module_id' => $module->id,
+        'nom' => 'Chapitre précédent',
+        'ordre' => 1,
+        'active' => true,
+    ]);
+    Lecon::create([
+        'chapitre_id' => $chapitrePrecedent->id,
+        'titre' => 'Leçon précédente non terminée',
+        'contenu_texte' => 'Contenu',
+        'ordre' => 1,
+        'active' => true,
+    ]);
+
+    $chapitreSuivant = Chapitre::create([
+        'module_id' => $module->id,
+        'nom' => 'Chapitre suivant',
+        'ordre' => 2,
+        'active' => true,
+    ]);
+    $lecon = Lecon::create([
+        'chapitre_id' => $chapitreSuivant->id,
+        'titre' => 'Leçon déjà ouverte sur mobile',
+        'contenu_texte' => 'Contenu',
+        'ordre' => 1,
+        'active' => true,
+    ]);
+    Lecon::create([
+        'chapitre_id' => $chapitreSuivant->id,
+        'titre' => 'Leçon suivante du même chapitre',
+        'contenu_texte' => 'Contenu',
+        'ordre' => 2,
+        'active' => true,
+    ]);
+    $quiz = Quiz::create([
+        'chapitre_id' => $chapitreSuivant->id,
+        'titre' => 'Quiz du chapitre suivant',
+        'note_passage' => 12,
+        'duree_minutes' => 15,
+        'ordre' => 1,
+        'active' => true,
+    ]);
+
+    $service = app(CoursService::class);
+    $chapitreDansStructure = $service->getStructureCours($user)['modules'][0]['chapitres'][1];
+
+    expect($chapitreDansStructure['accessible'])->toBeFalse()
+        ->and($chapitreDansStructure['lecons'][0]['accessible'])->toBeFalse()
+        ->and($chapitreDansStructure['quiz']['disponible'])->toBeFalse()
+        ->and($service->getLecon($user, $lecon->id)['success'])->toBeTrue()
+        ->and($service->getQuiz($user, $quiz->id)['success'])->toBeTrue()
+        ->and($service->marquerLeconTerminee($user, $lecon->id)['success'])->toBeTrue();
+});
+
 it('interdit à un apprenant A d’ouvrir ou soumettre un quiz B', function () {
     $user = creerUtilisateurCours();
     $moduleB = creerModuleCours('permis_b');

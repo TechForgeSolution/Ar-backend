@@ -18,6 +18,9 @@ it('seeds the Permis A courses and quizzes idempotently', function () {
     try {
         app()->usePublicPath($temporaryPublicPath);
         File::makeDirectory($theoryDirectory, 0755, true);
+        $videoDirectory = $temporaryPublicPath.'/permisa/pratique/A1_1_Controle_pneus_chaine_freins';
+        File::makeDirectory($videoDirectory, 0755, true);
+        File::put($videoDirectory.'/Équilibrer ses roues de moto - TUTO Moto Magazine.mp4', 'video');
 
         foreach (range(1, 7) as $number) {
             File::put($theoryDirectory."/cours{$number}.html", '<h1>Cours A '.$number.'</h1>');
@@ -76,8 +79,13 @@ it('seeds the Permis A courses and quizzes idempotently', function () {
 
         $practicalChapter = Chapitre::where('module_id', $practicalModule->id)->where('ordre', 1)->firstOrFail();
         $practicalQuestion = Question::where('quiz_id', $practicalChapter->quiz()->value('id'))->where('ordre', 1)->firstOrFail();
+        $videoLesson = Lecon::where('chapitre_id', $practicalChapter->id)->where('ordre', 1)->firstOrFail();
         expect(Lecon::where('chapitre_id', $practicalChapter->id)->count())->toBe(3)
             ->and(Question::where('quiz_id', $practicalChapter->quiz()->value('id'))->count())->toBe(9)
+            ->and($videoLesson->url_video)->toContain(
+                '/permisa/pratique/A1_1_Controle_pneus_chaine_freins/%C3%89quilibrer%20ses%20roues%20de%20moto%20-%20TUTO%20Moto%20Magazine.mp4'
+            )
+            ->and($videoLesson->url_video)->not->toContain(' ')
             ->and(Reponse::where('question_id', $practicalQuestion->id)->where('est_correcte', true)->value('ordre'))->toBe(2);
 
         Chapitre::create([

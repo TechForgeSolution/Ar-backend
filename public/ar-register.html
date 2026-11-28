@@ -377,7 +377,7 @@
 </div>
 
 <script>
-const API_BASE = 'https://ange-raphael.supahuman.site/api';
+const API_BASE = window.location.origin + '/api';
 
 function getParam(name) {
   const url = new URL(window.location.href);
@@ -462,7 +462,7 @@ async function submit() {
   if (date_naissance) body.date_naissance = date_naissance;
 
   try {
-    const res = await fetch(API_BASE + '/inscription', {
+    const res = await fetch(API_BASE + '/inscription-web', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
       body: JSON.stringify(body)
@@ -478,7 +478,7 @@ async function submit() {
         document.getElementById('successMsg').innerHTML =
           `Bienvenue <strong>${data.user.prenom || prenom} ${data.user.nom || nom}</strong> !<br>` +
           `Votre code de parrainage : <strong>${data.code_parrainage || ''}</strong><br><br>` +
-          `Téléchargez l'application pour continuer votre formation.`;
+          `Téléchargez l'application. L'accès aux cours sera activé par l'administration.`;
       }
     } else {
       if (data.errors) {

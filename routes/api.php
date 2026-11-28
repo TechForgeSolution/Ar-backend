@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\AutoEcole\SessionController;
 use App\Http\Controllers\Api\AutoEcole\DashboardController;
 use App\Http\Controllers\Api\AutoEcole\CniController;
 use App\Http\Controllers\Api\AutoEcole\PubliciteController;
+use App\Http\Controllers\Web\InscriptionController;
 use App\Http\Controllers\Admin\CniController2;
 
 
@@ -28,23 +29,13 @@ Route::get('/test', function (Request $request) {
 });
 
 
-Route::post('/otp/email/envoyer',  [AuthController::class, 'envoyerOtpEmail']);
-Route::post('/otp/email/verifier', [AuthController::class, 'verifierOtpEmail']);
-
 // Routes publiques
 Route::post('/inscription', [AuthController::class, 'inscription']);
+Route::post('/inscription-web', [InscriptionController::class, 'store']);
 Route::post('/connexion', [AuthController::class, 'connexion']);
 Route::post('/otp/telephone/envoyer', [AuthController::class, 'envoyerOtpTelephone'])->middleware('throttle:5,1');
 Route::post('/otp/telephone/verifier', [AuthController::class, 'verifierOtpTelephone'])->middleware('throttle:10,1');
 Route::post('/mot-de-passe/reinitialiser', [AuthController::class, 'reinitialiserMotDePasse'])->middleware('throttle:5,1');
-
- // OTP Twilio (NOUVEAU)
-Route::post('/otp/envoyer',  [AuthController::class, 'envoyerOtp']);
-Route::post('/otp/verifier', [AuthController::class, 'verifierOtp']);
-
-// Social login Firebase (NOUVEAU)
-Route::post('/social-login', [AuthController::class, 'socialLogin']);
-
 
 // Code de parrainage par défaut
 Route::get('/code-parrainage-defaut', [AuthController::class, 'codeParrainageDefaut']);
@@ -61,7 +52,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/deconnexion',            [AuthController::class, 'deconnexion']);
     Route::get('/profil',                  [AuthController::class, 'profil']);
     Route::put('/profil',                  [AuthController::class, 'mettreAJourProfil']);
-    Route::post('/profil/completer',       [AuthController::class, 'completerProfilSocial']);
     Route::get('/dashboard', [DashboardController::class, 'index']);
     Route::get('/publicite', [PubliciteController::class, 'disponible']);
     Route::post('/publicite/{publicite}/pris-note', [PubliciteController::class, 'prisNote']);

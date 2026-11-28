@@ -19,6 +19,8 @@ use App\Http\Controllers\Web\InscriptionController;
 
 Route::get('/inscription', [InscriptionController::class, 'index'])
      ->name('web.inscription');
+Route::post('/inscription', [InscriptionController::class, 'store'])
+     ->name('web.inscription.store');
 
 // Lien de parrainage court : /ref/CODE  →  /inscription?ref=CODE
 Route::get('/ref/{code}', function (string $code) {
@@ -74,6 +76,7 @@ Route::prefix('admin/auto-ecole')->name('admin.auto-ecole.')->middleware(['web',
     Route::post('users/{user}/reset-password', [UserController::class, 'resetPassword'])->name('users.reset-password');
     Route::post('users/{user}/frais-status', [UserController::class, 'updateFraisStatus'])->name('users.frais-status');
     Route::post('users/{user}/solde', [UserController::class, 'updateSolde'])->name('users.solde');
+    Route::post('users/{user}/activer', [UserController::class, 'activate'])->name('users.activate');
 
     // Sessions
     Route::resource('sessions', SessionController::class);

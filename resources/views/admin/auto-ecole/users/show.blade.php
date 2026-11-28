@@ -11,6 +11,18 @@
             <i class="fas fa-arrow-left mr-2"></i> Retour à la liste
         </a>
         <div class="flex items-center space-x-3">
+            @if (!$user->validated || !$user->cours_debloques || !$user->telephone_verified)
+                <form action="{{ route('admin.auto-ecole.users.activate', $user) }}" method="POST">
+                    @csrf
+                    <button type="submit" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-xl font-medium transition-all">
+                        <i class="fas fa-unlock mr-2"></i> Activer compte + cours
+                    </button>
+                </form>
+            @else
+                <span class="inline-flex items-center bg-green-100 text-green-800 px-4 py-2 rounded-xl font-medium">
+                    <i class="fas fa-check mr-2"></i> Compte et cours actifs
+                </span>
+            @endif
             <a href="{{ route('admin.auto-ecole.users.edit', $user) }}" class="btn-primary text-white px-4 py-2 rounded-xl font-medium hover:shadow-lg transition-all">
                 <i class="fas fa-edit mr-2"></i> Modifier
             </a>
@@ -19,6 +31,9 @@
             </button>
         </div>
     </div>
+    @if (!$user->telephone_verified)
+        <p class="text-sm text-gray-600">L’activation confirmera aussi le numéro WhatsApp de l’étudiant.</p>
+    @endif
 
     <!-- Profil Card -->
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">

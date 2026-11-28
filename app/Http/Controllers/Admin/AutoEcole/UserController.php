@@ -11,6 +11,7 @@ use App\Models\ResultatQuiz;
 use App\Models\ProgressionLecon;
 use App\Models\Filleul;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 class UserController extends Controller
@@ -159,6 +160,26 @@ class UserController extends Controller
         $user->save();
 
         return redirect()->back()->with('success', 'Status des frais mis à jour');
+    }
+
+    public function activate(AutoEcoleUser $user)
+    {
+        DB::transaction(function () use ($user) {
+            $user->validated = true;
+            $user->cours_debloques = true;
+
+            if (!$user->telephone_verified) {
+                $user->telephone_verified = true;
+                $user->telephone_verified_at = now();
+            }
+
+            $user->save();
+        });
+
+        return redirect()->back()->with(
+            'success',
+            'Compte activé, numéro confirmé et cours débloqués.'
+        );
     }
 
     public function updateSolde(Request $request, AutoEcoleUser $user)

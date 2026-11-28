@@ -9,10 +9,7 @@ use App\Models\AutoEcoleNotification;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
-use Kreait\Firebase\Factory;
 
 class AuthService
 {
@@ -20,11 +17,10 @@ class AuthService
     // INSCRIPTION
     // =========================================================================
 
-    public function inscription(array $data): array
+    public function inscription(array $data, bool $telephoneVerified = true): array
     {
         Log::info('Début inscription', [
-            'telephone'       => $data['telephone'] ?? 'non fourni',
-            'email'           => $data['email'] ?? 'non fourni',
+            'telephone'       => $data['telephone'],
             'code_parrainage' => $data['code_parrainage'] ?? 'absent',
             'nom_prenom'      => trim(($data['nom'] ?? '') . ' ' . ($data['prenom'] ?? '')),
         ]);
@@ -44,25 +40,20 @@ class AuthService
 
             $parrainId = $this->trouverEmplacementFilleul($parrain);
 
-            $isEmail     = isset($data['email']) && !isset($data['telephone']);
-            $authProvider = $isEmail ? 'email' : 'telephone';
-
             $user = AutoEcoleUser::create([
                 'nom'                => $data['nom'],
                 'prenom'             => $data['prenom'],
-                'telephone'          => $data['telephone'] ?? null,
-                'email'              => $data['email'] ?? null,
+                'telephone'          => $data['telephone'],
                 'password'           => Hash::make($data['password']),
-                'auth_provider'      => $authProvider,
+                'auth_provider'      => 'telephone',
                 'date_naissance'     => $data['date_naissance'] ?? null,
                 'type_permis'        => $data['type_permis'] ?? 'permis_b',
                 'centre_examen_id'   => $data['centre_examen_id'] ?? null,
                 'code_parrainage'    => $codeParrainage,
                 'parrain_id'         => $parrainId,
                 'profil_complet'     => true,
-                // L'inscription par téléphone est autorisée après validation de l'OTP Carey.
-                'telephone_verified' => !$isEmail,
-                'telephone_verified_at' => !$isEmail ? now() : null,
+                'telephone_verified' => $telephoneVerified,
+                'telephone_verified_at' => $telephoneVerified ? now() : null,
                 'email_verified'     => false,
                 'solde'              => 0,
                 'validated'          => false,
@@ -71,7 +62,7 @@ class AuthService
 
             Log::info('Utilisateur créé', [
                 'user_id'       => $user->id,
-                'auth_provider' => $authProvider,
+                'auth_provider' => 'telephone',
                 'parrain_id'    => $parrainId,
             ]);
 
@@ -93,29 +84,14 @@ class AuthService
 
             Log::info('Inscription terminée avec succès', ['user_id' => $user->id]);
 
-            // ── Inscription par téléphone : on génère directement le token ──
-            if (!$isEmail) {
-                $token = $user->createToken('auto-ecole-token')->plainTextToken;
-
-                return [
-                    'success'         => true,
-                    'message'         => 'Inscription réussie',
-                    'user'            => $user->fresh()->load(['centreExamen', 'parrain']),
-                    'token'           => $token,
-                    'code_parrainage' => $codeParrainage,
-                ];
-            }
-
-            // ── Inscription par email : envoi OTP mail ──
-            $this->envoyerOtpEmail($user->email);
+            $token = $user->createToken('auto-ecole-token')->plainTextToken;
 
             return [
-                'success'                  => true,
-                'message'                  => 'Inscription réussie. Vérifiez votre boîte mail pour confirmer votre compte.',
-                'user'                     => $user->fresh()->load(['centreExamen', 'parrain']),
-                'needs_email_verification' => true,
-                'email'                    => $user->email,
-                'code_parrainage'          => $codeParrainage,
+                'success'         => true,
+                'message'         => 'Inscription réussie',
+                'user'            => $user->fresh()->load(['centreExamen', 'parrain']),
+                'token'           => $token,
+                'code_parrainage' => $codeParrainage,
             ];
 
         } catch (\Exception $e) {
@@ -130,34 +106,20 @@ class AuthService
     }
 
     // =========================================================================
-    // CONNEXION CLASSIQUE (téléphone ou email)
+    // CONNEXION CLASSIQUE (téléphone)
     // =========================================================================
 
-    public function connexion(?string $telephone, ?string $email, string $password): array
+    public function connexion(string $telephone, string $password): array
     {
         Log::debug('Service Auth - Tentative de connexion', [
             'telephone' => $telephone,
-            'email'     => $email,
         ]);
 
-        $user = $telephone
-            ? AutoEcoleUser::where('telephone', $telephone)->first()
-            : AutoEcoleUser::where('email', $email)->first();
+        $user = AutoEcoleUser::where('telephone', $telephone)->first();
 
         if (!$user) {
-            Log::warning('Utilisateur non trouvé', ['telephone' => $telephone, 'email' => $email]);
+            Log::warning('Utilisateur non trouvé', ['telephone' => $telephone]);
             return ['success' => false, 'message' => 'Identifiants incorrects'];
-        }
-
-        // Téléphone : pas de vérification requise (vérifié à l'inscription)
-        // Email : vérification OTP obligatoire avant connexion
-        if ($user->auth_provider === 'email' && !$user->email_verified) {
-            return [
-                'success'                  => false,
-                'message'                  => 'Email non vérifié. Vérifiez votre boîte mail.',
-                'needs_email_verification' => true,
-                'email'                    => $user->email,
-            ];
         }
 
         if (!Hash::check($password, $user->password)) {
@@ -180,228 +142,6 @@ class AuthService
         } catch (\Exception $e) {
             Log::error('Erreur création token', ['user_id' => $user->id, 'exception' => $e->getMessage()]);
             return ['success' => false, 'message' => 'Erreur lors de la création de la session'];
-        }
-    }
-
-    // =========================================================================
-    // OTP EMAIL (remplace Twilio pour la vérification email)
-    // =========================================================================
-
-    /**
-     * Génère un code OTP à 6 chiffres, le stocke en cache 10 min et l'envoie par mail.
-     */
-    public function envoyerOtpEmail(string $email): array
-    {
-        try {
-            $code      = str_pad(random_int(0, 999999), 6, '0', STR_PAD_LEFT);
-            $cacheKey  = 'otp_email_' . md5($email);
-
-            // Stockage 10 minutes
-            Cache::put($cacheKey, $code, now()->addMinutes(10));
-
-            Mail::send([], [], function ($message) use ($email, $code) {
-                $message
-                    ->to($email)
-                    ->subject('Votre code de vérification')
-                    ->html(
-                        '<div style="font-family:sans-serif;max-width:480px;margin:auto;padding:32px;border:1px solid #e2e8f0;border-radius:12px;">'
-                        . '<h2 style="color:#1D4ED8;margin-bottom:8px;">Vérification de votre compte</h2>'
-                        . '<p style="color:#64748B;">Utilisez ce code pour confirmer votre adresse e-mail. Il expire dans <strong>10 minutes</strong>.</p>'
-                        . '<div style="font-size:36px;font-weight:800;letter-spacing:10px;color:#0F172A;text-align:center;padding:24px 0;">'
-                        . $code
-                        . '</div>'
-                        . '<p style="color:#94A3B8;font-size:12px;">Si vous n\'avez pas créé de compte, ignorez cet email.</p>'
-                        . '</div>'
-                    );
-            });
-
-            Log::info('OTP email envoyé', ['email' => $email]);
-
-            return ['success' => true, 'message' => 'Code OTP envoyé par email'];
-
-        } catch (\Exception $e) {
-            Log::error('Erreur envoi OTP email', ['message' => $e->getMessage()]);
-            return ['success' => false, 'message' => 'Impossible d\'envoyer le code OTP par email'];
-        }
-    }
-
-    /**
-     * Vérifie le code OTP email, marque l'email comme vérifié et retourne un token.
-     */
-    public function verifierOtpEmail(string $email, string $code): array
-    {
-        try {
-            $cacheKey = 'otp_email_' . md5($email);
-            $stored   = Cache::get($cacheKey);
-
-            if (!$stored || $stored !== $code) {
-                return ['success' => false, 'message' => 'Code OTP invalide ou expiré'];
-            }
-
-            // Invalider le code après usage
-            Cache::forget($cacheKey);
-
-            $user = AutoEcoleUser::where('email', $email)->first();
-
-            if (!$user) {
-                return ['success' => false, 'message' => 'Utilisateur introuvable'];
-            }
-
-            $user->email_verified    = true;
-            $user->email_verified_at = now();
-            $user->save();
-
-            $token = $user->createToken('auto-ecole-token')->plainTextToken;
-
-            Log::info('OTP email vérifié, token créé', ['user_id' => $user->id]);
-
-            return [
-                'success' => true,
-                'message' => 'Email vérifié avec succès',
-                'token'   => $token,
-                'user'    => $user->fresh()->load(['session', 'centreExamen', 'parrain']),
-            ];
-
-        } catch (\Exception $e) {
-            Log::error('Erreur vérif OTP email', ['message' => $e->getMessage()]);
-            return ['success' => false, 'message' => 'Erreur lors de la vérification'];
-        }
-    }
-
-    // =========================================================================
-    // SOCIAL LOGIN (Google / Apple via Firebase)
-    // =========================================================================
-
-    public function socialLogin(string $firebaseToken, string $provider): array
-    {
-        try {
-            $firebaseUser = $this->verifierTokenFirebase($firebaseToken);
-
-            if (!$firebaseUser) {
-                return ['success' => false, 'message' => 'Token Firebase invalide'];
-            }
-
-            $firebaseUid = $firebaseUser['uid'];
-            $email       = $firebaseUser['email'] ?? null;
-            $nomComplet  = $firebaseUser['name'] ?? '';
-            $prenom      = '';
-            $nom         = $nomComplet;
-
-            if ($nomComplet && str_contains($nomComplet, ' ')) {
-                $parts  = explode(' ', $nomComplet, 2);
-                $prenom = $parts[0];
-                $nom    = $parts[1];
-            }
-
-            $user = AutoEcoleUser::where('firebase_uid', $firebaseUid)->first();
-
-            if (!$user && $email) {
-                $user = AutoEcoleUser::where('email', $email)->first();
-                if ($user) {
-                    $user->firebase_uid  = $firebaseUid;
-                    $user->auth_provider = $provider;
-                    $user->save();
-                }
-            }
-
-            if (!$user) {
-                $codeParrainage = $this->genererCodeParrainage();
-
-                $user = AutoEcoleUser::create([
-                    'nom'             => $nom    ?: 'À définir',
-                    'prenom'          => $prenom ?: 'À définir',
-                    'telephone'       => null,
-                    'email'           => $email,
-                    'password'        => Hash::make(Str::random(32)),
-                    'auth_provider'   => $provider,
-                    'firebase_uid'    => $firebaseUid,
-                    'code_parrainage' => $codeParrainage,
-                    'email_verified'  => true,
-                    'profil_complet'  => false,
-                    'solde'           => 0,
-                    'validated'       => false,
-                    'cours_debloques' => false,
-                ]);
-
-                Log::info('Compte social créé (profil incomplet)', [
-                    'user_id'  => $user->id,
-                    'provider' => $provider,
-                ]);
-            }
-
-            $token = $user->createToken('auto-ecole-token')->plainTextToken;
-
-            return [
-                'success'          => true,
-                'message'          => 'Connexion réussie',
-                'token'            => $token,
-                'user'             => $user->fresh()->load(['session', 'centreExamen', 'parrain']),
-                'profil_complet'   => (bool) $user->profil_complet,
-                'needs_completion' => !$user->profil_complet,
-            ];
-
-        } catch (\Exception $e) {
-            Log::error('Erreur social login', ['message' => $e->getMessage()]);
-            return ['success' => false, 'message' => 'Erreur lors de la connexion sociale'];
-        }
-    }
-
-    // =========================================================================
-    // COMPLÉTION PROFIL SOCIAL
-    // =========================================================================
-
-    public function completerProfilSocial(AutoEcoleUser $user, array $data): array
-    {
-        DB::beginTransaction();
-
-        try {
-            $parrain = AutoEcoleUser::where('code_parrainage', $data['code_parrainage'])->first();
-
-            if (!$parrain) {
-                DB::rollBack();
-                return ['success' => false, 'message' => 'Code de parrainage invalide'];
-            }
-
-            $parrainId = $this->trouverEmplacementFilleul($parrain);
-
-            $user->nom              = $data['nom'];
-            $user->prenom           = $data['prenom'];
-            $user->telephone        = $data['telephone'];
-            $user->type_permis      = $data['type_permis'];
-            $user->centre_examen_id = $data['centre_examen_id'] ?? null;
-            $user->date_naissance   = $data['date_naissance'] ?? null;
-            $user->parrain_id       = $parrainId;
-            $user->profil_complet   = true;
-            $user->save();
-
-            if ($parrainId) {
-                Filleul::firstOrCreate([
-                    'parrain_id' => $parrainId,
-                    'filleul_id' => $user->id,
-                ]);
-
-                AutoEcoleNotification::envoyer(
-                    $parrainId,
-                    'Nouveau filleul !',
-                    "{$user->prenom} {$user->nom} a rejoint avec votre code.",
-                    'parrainage'
-                );
-            }
-
-            DB::commit();
-
-            Log::info('Profil social complété', ['user_id' => $user->id]);
-
-            return [
-                'success' => true,
-                'message' => 'Profil complété avec succès',
-                'user'    => $user->fresh()->load(['session', 'centreExamen', 'parrain']),
-            ];
-
-        } catch (\Exception $e) {
-            DB::rollBack();
-            Log::error('Erreur complétion profil', ['message' => $e->getMessage()]);
-            return ['success' => false, 'message' => $e->getMessage()];
         }
     }
 
@@ -526,30 +266,4 @@ class AuthService
         return '+' . $chiffres;
     }
 
-    private function verifierTokenFirebase(string $token): ?array
-{
-    try {
-        $credentials = config('services.firebase.credentials');
-        if (!file_exists($credentials) && !is_readable($credentials)) {
-            Log::error('Fichier Firebase credentials introuvable ou illisible', ['path' => $credentials]);
-            return null;
-        }
-
-        $factory = (new Factory)->withServiceAccount($credentials);
-        $auth = $factory->createAuth();
-        $verified = $auth->verifyIdToken($token);
-
-        return [
-            'uid'   => $verified->claims()->get('sub'),
-            'email' => $verified->claims()->get('email'),
-            'name'  => $verified->claims()->get('name'),
-        ];
-    } catch (\Exception $e) {
-        Log::error('Erreur vérification token Firebase', [
-            'error' => $e->getMessage(),
-            'trace' => $e->getTraceAsString(),
-        ]);
-        return null;
-    }
-}
 }

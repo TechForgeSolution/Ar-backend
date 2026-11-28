@@ -281,12 +281,17 @@ class PermisASeeder extends Seeder
             return null;
         }
 
-        return $this->publicUrl('permisa/pratique/'.str_replace('\\', '/', $video->getRelativePathname()));
+        return $this->publicUrl(
+            'permisa/pratique/'.$folder.'/'.str_replace('\\', '/', $video->getRelativePathname())
+        );
     }
 
     private function publicUrl(string $path): string
     {
-        return rtrim(config('app.url'), '/').'/'.ltrim($path, '/');
+        $segments = explode('/', trim(str_replace('\\', '/', $path), '/'));
+        $encodedPath = implode('/', array_map('rawurlencode', $segments));
+
+        return rtrim(config('app.url'), '/').'/'.$encodedPath;
     }
 
     private function cleanText(string $text): string

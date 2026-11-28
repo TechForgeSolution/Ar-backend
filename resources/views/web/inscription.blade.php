@@ -205,6 +205,25 @@
             font-weight: 400;
         }
 
+        .registration-progress {
+            padding: 14px 16px;
+            margin-bottom: 20px;
+            background: var(--primary-light);
+            border-radius: var(--radius);
+        }
+
+        .registration-progress strong {
+            display: block;
+            color: var(--primary);
+            font-size: 0.8rem;
+            margin-bottom: 4px;
+        }
+
+        .registration-progress span {
+            color: var(--text-secondary);
+            font-size: 0.82rem;
+        }
+
         /* ── Step indicator ── */
         .steps {
             display: flex;
@@ -269,6 +288,20 @@
         }
 
         .form-grid .full { grid-column: 1 / -1; }
+
+        #registrationFields .field { display: none; }
+        #registrationFields .field.active {
+            display: flex;
+            grid-column: 1 / -1;
+        }
+
+        #privacyStep { display: none; }
+        #privacyStep.active { display: block; }
+
+        .field-hint {
+            color: var(--text-secondary);
+            font-size: 0.75rem;
+        }
 
         .field {
             display: flex;
@@ -851,19 +884,19 @@
 
                 <div class="form-header">
                     <h2>Créer un compte</h2>
-                    <p>Veuillez remplir vos informations personnelles pour continuer votre aventure.</p>
+                    <p>Une information à la fois, nous vous accompagnons jusqu'au bout.</p>
                 </div>
 
                 {{-- Steps --}}
                 <div class="steps" id="stepsBar">
                     <div class="step active" id="step-ind-1">
                         <div class="step-num">1</div>
-                        <span>Informations</span>
+                        <span>Inscription</span>
                     </div>
                     <div class="step-line"></div>
                     <div class="step" id="step-ind-2">
                         <div class="step-num">2</div>
-                        <span>Vérification</span>
+                        <span>Compte</span>
                     </div>
                     <div class="step-line"></div>
                     <div class="step" id="step-ind-3">
@@ -877,7 +910,12 @@
 
                 {{-- ════ STEP 1: Registration form ════ --}}
                 <div class="form-section active fade-in" id="section-1">
-                    <div class="form-grid">
+                    <div class="registration-progress">
+                        <strong id="registrationStepLabel">Étape 1 sur 9</strong>
+                        <span id="registrationEncouragement">Cela ne prend que quelques instants. Commençons !</span>
+                    </div>
+
+                    <div class="form-grid" id="registrationFields">
 
                         {{-- Prénom --}}
                         <div class="field">
@@ -904,9 +942,10 @@
                             <label>Téléphone</label>
                             <div class="field-wrap">
                                 <span class="icon"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.6 2.18h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 9.91a16 16 0 0 0 6.29 6.29l.91-.91a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span>
-                                <input type="tel" id="telephone" placeholder="+33 6 12 34 56 78" autocomplete="tel">
+                                <input type="tel" id="telephone" placeholder="6 XX XX XX XX" autocomplete="tel" inputmode="numeric" maxlength="15">
                             </div>
                             <span class="err-msg" id="err-telephone"></span>
+                            <span class="field-hint">Saisissez les 9 chiffres de votre numéro de téléphone.</span>
                         </div>
 
                         {{-- Mot de passe --}}
@@ -971,17 +1010,8 @@
 
                     </div>
 
-                    {{-- Security section divider --}}
-                    <div class="section-divider">
-                        <div class="section-divider-line"></div>
-                        <span class="section-divider-label">Options de sécurité</span>
-                        <div class="section-divider-line"></div>
-                    </div>
-
-                  
-
                     {{-- Politique de confidentialité --}}
-                    <div class="field full" style="margin-top:16px">
+                    <div class="field full" id="privacyStep" style="margin-top:16px">
                         <label class="checkbox-wrap" for="politique">
                             <input type="checkbox" id="politique">
                             <span class="checkbox-box">
@@ -1000,42 +1030,7 @@
                         <div class="spinner" id="spinnerInscription"></div>
                         <svg id="arrowIcon" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
                     </button>
-
-                   
-                </div>
-
-                {{-- ════ STEP 2: OTP ════ --}}
-                <div class="form-section fade-in" id="section-2">
-                    <div class="otp-info">
-                        <p>Un code de vérification a été envoyé par SMS au</p>
-                        <strong id="otpPhone"></strong>
-                        <p style="margin-top:6px; font-size:0.8rem;">Entrez le code à 6 chiffres ci-dessous</p>
-                    </div>
-
-                    <div class="otp-wrap">
-                        <input type="text" maxlength="1" class="otp-digit" inputmode="numeric" pattern="[0-9]">
-                        <input type="text" maxlength="1" class="otp-digit" inputmode="numeric" pattern="[0-9]">
-                        <input type="text" maxlength="1" class="otp-digit" inputmode="numeric" pattern="[0-9]">
-                        <input type="text" maxlength="1" class="otp-digit" inputmode="numeric" pattern="[0-9]">
-                        <input type="text" maxlength="1" class="otp-digit" inputmode="numeric" pattern="[0-9]">
-                        <input type="text" maxlength="1" class="otp-digit" inputmode="numeric" pattern="[0-9]">
-                    </div>
-
-                    <div style="text-align:center; margin-bottom: 8px;">
-                        <span class="err-msg show" id="err-otp" style="display:none"></span>
-                    </div>
-
-                    <button class="btn-primary" id="btnOtp" onclick="submitOtp()">
-                        <span id="btnOtpText">Vérifier le code</span>
-                        <div class="spinner" id="spinnerOtp"></div>
-                    </button>
-
-                    <div style="text-align:center; margin-top:16px">
-                        <button class="resend-btn" id="resendBtn" onclick="resendOtp()">Renvoyer le code</button>
-                        <span id="resendTimer" style="color:var(--muted); font-size:0.82rem; display:none"></span>
-                    </div>
-
-                    <button class="btn-back" onclick="goToStep(1)">← Retour</button>
+                    <button class="btn-back" id="btnBackRegistration" onclick="backRegistrationStep()">← Étape précédente</button>
                 </div>
 
                 {{-- ════ STEP 3: Success + store links ════ --}}
@@ -1045,7 +1040,7 @@
                             <svg width="36" height="36" fill="none" stroke="#10B981" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
                         </div>
                         <h3>Inscription réussie ! 🎉</h3>
-                        <p>Votre compte a été créé et vérifié. Téléchargez notre application pour commencer votre formation.</p>
+                        <p>Votre compte a été créé. Téléchargez notre application; l’administration activera votre accès aux cours.</p>
 
                         <div class="store-buttons">
                             <a href="{{ config('app.playstore_url', 'https://play.google.com/store/apps/details?id=com.anonymous.angeraphael') }}" target="_blank" class="store-btn">
@@ -1073,9 +1068,20 @@
 
 <script>
 // ── State ──────────────────────────────────────────────────────────────────
-const API_BASE = 'https://ange-raphael.supahuman.site/api';
-let registeredPhone = '';
-let resendCountdown = null;
+const REGISTRATION_URL = @json(route('web.inscription.store'));
+let registrationStep = 0;
+const registrationFields = ['prenom', 'nom', 'telephone', 'password', 'password_confirmation', 'date_naissance', 'type_permis', 'code_parrainage'];
+const registrationEncouragements = [
+    'Cela ne prend que quelques instants. Commençons !',
+    'Bien joué, votre inscription avance.',
+    'Votre numéro de téléphone servira à vous contacter.',
+    'Vous avancez bien. Choisissez un mot de passe sûr.',
+    'Encore une petite confirmation et ce sera fait.',
+    "C'est presque fini ! La date de naissance est facultative.",
+    'Plus que deux petites étapes, vous y êtes presque !',
+    "C'est presque fini ! Ajoutez votre code de parrainage.",
+    'Dernière étape avant de créer votre compte.',
+];
 
 // ── Utilities ──────────────────────────────────────────────────────────────
 function showAlert(msg, type = 'error') {
@@ -1089,25 +1095,48 @@ function clearAlert() {
     document.getElementById('globalAlert').className = 'alert';
 }
 
-function setLoading(section, loading) {
-    const suffix = section === 1 ? 'Inscription' : 'Otp';
-    document.getElementById('btn' + suffix).disabled = loading;
-    document.getElementById('spinner' + suffix).style.display = loading ? 'block' : 'none';
-    if (section === 1) {
-        document.getElementById('btnInscriptionText').textContent = loading ? 'Envoi…' : 'Continuer';
-        document.getElementById('arrowIcon').style.display = loading ? 'none' : 'block';
-    } else {
-        document.getElementById('btnOtpText').textContent = loading ? 'Vérification…' : 'Vérifier le code';
-    }
+function setLoading(loading) {
+    document.getElementById('btnInscription').disabled = loading;
+    document.getElementById('spinnerInscription').style.display = loading ? 'block' : 'none';
+    document.getElementById('btnInscriptionText').textContent = loading
+        ? 'Création…'
+        : registrationStep === registrationFields.length ? 'Créer mon compte' : 'Continuer';
+    document.getElementById('arrowIcon').style.display = loading ? 'none' : 'block';
+    document.getElementById('btnBackRegistration').disabled = loading;
+}
+
+function updateRegistrationStep() {
+    const fields = document.querySelectorAll('#registrationFields .field');
+    fields.forEach((field, index) => field.classList.toggle('active', index === registrationStep));
+    document.getElementById('privacyStep').classList.toggle('active', registrationStep === registrationFields.length);
+    document.getElementById('registrationStepLabel').textContent =
+        `Étape ${registrationStep + 1} sur ${registrationFields.length + 1}`;
+    document.getElementById('registrationEncouragement').textContent = registrationEncouragements[registrationStep];
+    document.getElementById('btnBackRegistration').style.display = registrationStep === 0 ? 'none' : 'inline-block';
+    document.getElementById('btnInscriptionText').textContent =
+        registrationStep === registrationFields.length ? 'Créer mon compte' : 'Continuer';
+}
+
+function backRegistrationStep() {
+    if (registrationStep === 0) return;
+    registrationStep--;
+    clearAlert();
+    updateRegistrationStep();
+    const field = document.querySelector('#registrationFields .field.active input, #registrationFields .field.active select');
+    if (field) field.focus();
 }
 
 function goToStep(step) {
+    [1, 3].forEach(s => {
+        const section = document.getElementById('section-' + s);
+        if (section) section.classList.remove('active');
+    });
     [1, 2, 3].forEach(s => {
-        document.getElementById('section-' + s).classList.remove('active');
         const ind = document.getElementById('step-ind-' + s);
         if (ind) ind.className = 'step' + (s < step ? ' done' : s === step ? ' active' : '');
     });
-    document.getElementById('section-' + step).classList.add('active');
+    const section = document.getElementById('section-' + step);
+    if (section) section.classList.add('active');
     clearAlert();
 }
 
@@ -1119,7 +1148,7 @@ function setFieldError(id, msg) {
 }
 
 function clearErrors() {
-    ['nom','prenom','telephone','password','password_confirmation','type_permis','code_parrainage','politique','otp'].forEach(f => setFieldError(f, ''));
+    ['nom','prenom','telephone','password','password_confirmation','type_permis','code_parrainage','politique'].forEach(f => setFieldError(f, ''));
 }
 
 function togglePass(id, btn) {
@@ -1131,158 +1160,106 @@ function togglePass(id, btn) {
         : `<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
 }
 
-// ── OTP input navigation ───────────────────────────────────────────────────
-document.querySelectorAll('.otp-digit').forEach((input, i, all) => {
-    input.addEventListener('input', () => {
-        input.value = input.value.replace(/\D/g, '');
-        if (input.value && i < all.length - 1) all[i + 1].focus();
-    });
-    input.addEventListener('keydown', e => {
-        if (e.key === 'Backspace' && !input.value && i > 0) all[i - 1].focus();
-    });
-    input.addEventListener('paste', e => {
-        e.preventDefault();
-        const paste = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '').slice(0, 6);
-        paste.split('').forEach((c, j) => { if (all[j]) all[j].value = c; });
-        if (all[paste.length - 1]) all[paste.length - 1].focus();
-    });
-});
-
 // ── Step 1 – Registration ──────────────────────────────────────────────────
 async function submitInscription() {
-    clearErrors(); clearAlert();
+    clearErrors();
+    clearAlert();
 
-    const nom       = document.getElementById('nom').value.trim();
-    const prenom    = document.getElementById('prenom').value.trim();
-    const telephone = document.getElementById('telephone').value.trim();
-    const password  = document.getElementById('password').value;
-    const confirm   = document.getElementById('password_confirmation').value;
-    const naissance = document.getElementById('date_naissance').value;
-    const permis    = document.getElementById('type_permis').value;
-    const parrain   = document.getElementById('code_parrainage').value.trim().toUpperCase();
-    const politique = document.getElementById('politique').checked;
+    const value = id => document.getElementById(id).value.trim();
+    if (registrationStep === 0 && !value('prenom')) {
+        setFieldError('prenom', 'Le prénom est requis');
+        return;
+    }
+    if (registrationStep === 1 && !value('nom')) {
+        setFieldError('nom', 'Le nom est requis');
+        return;
+    }
+    if (registrationStep === 2 && value('telephone').length !== 9) {
+        setFieldError('telephone', 'Entrez un numéro valide de 9 chiffres');
+        return;
+    }
+    if (registrationStep === 3 && value('password').length < 6) {
+        setFieldError('password', 'Le mot de passe doit contenir au moins 6 caractères');
+        return;
+    }
+    if (registrationStep === 4 && value('password') !== value('password_confirmation')) {
+        setFieldError('password_confirmation', 'Les mots de passe ne correspondent pas');
+        return;
+    }
+    if (registrationStep === 6 && !value('type_permis')) {
+        setFieldError('type_permis', 'Sélectionnez un type de permis');
+        return;
+    }
+    if (registrationStep === 7 && !value('code_parrainage')) {
+        setFieldError('code_parrainage', 'Le code de parrainage est requis');
+        return;
+    }
+    if (registrationStep === registrationFields.length && !document.getElementById('politique').checked) {
+        setFieldError('politique', 'Vous devez accepter la politique de confidentialité');
+        return;
+    }
 
-    let hasError = false;
-    if (!nom)       { setFieldError('nom', 'Le nom est requis'); hasError = true; }
-    if (!prenom)    { setFieldError('prenom', 'Le prénom est requis'); hasError = true; }
-    if (!telephone) { setFieldError('telephone', 'Le téléphone est requis'); hasError = true; }
-    if (!password)  { setFieldError('password', 'Le mot de passe est requis'); hasError = true; }
-    if (password.length < 6) { setFieldError('password', 'Min. 6 caractères'); hasError = true; }
-    if (password !== confirm) { setFieldError('password_confirmation', 'Les mots de passe ne correspondent pas'); hasError = true; }
-    if (!permis)    { setFieldError('type_permis', 'Sélectionnez un type de permis'); hasError = true; }
-    if (!parrain)   { setFieldError('code_parrainage', 'Le code de parrainage est requis'); hasError = true; }
-    if (!politique) { setFieldError('politique', 'Vous devez accepter la politique de confidentialité'); hasError = true; }
-    if (hasError) return;
+    if (registrationStep < registrationFields.length) {
+        registrationStep++;
+        updateRegistrationStep();
+        const nextField = document.getElementById(registrationFields[registrationStep]);
+        if (nextField) nextField.focus();
+        return;
+    }
 
-    setLoading(1, true);
+    setLoading(true);
 
     try {
-        const res = await fetch(`${API_BASE}/inscription`, {
+        const response = await fetch(REGISTRATION_URL, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+            },
             body: JSON.stringify({
-                nom, prenom, telephone,
-                password, password_confirmation: confirm,
-                date_naissance: naissance || undefined,
-                type_permis: permis,
-                code_parrainage: parrain,
+                nom: value('nom'),
+                prenom: value('prenom'),
+                telephone: value('telephone'),
+                password: document.getElementById('password').value,
+                password_confirmation: document.getElementById('password_confirmation').value,
+                date_naissance: value('date_naissance') || null,
+                type_permis: value('type_permis'),
+                code_parrainage: value('code_parrainage').toUpperCase()
             })
         });
+        const data = await response.json();
 
-        const data = await res.json();
-
-        if (data.success) {
-            registeredPhone = telephone;
-            document.getElementById('otpPhone').textContent = telephone;
-            goToStep(2);
-            startResendTimer(60);
-        } else {
-            if (data.errors) {
-                Object.entries(data.errors).forEach(([field, msgs]) => {
-                    const key = field.replace('.', '_');
-                    setFieldError(key, Array.isArray(msgs) ? msgs[0] : msgs);
-                });
-            }
-            showAlert(data.message || 'Une erreur est survenue.');
-        }
-    } catch (e) {
-        showAlert('Impossible de contacter le serveur. Vérifiez votre connexion.');
-    } finally {
-        setLoading(1, false);
-    }
-}
-
-// ── Step 2 – OTP ───────────────────────────────────────────────────────────
-async function submitOtp() {
-    clearErrors(); clearAlert();
-
-    const digits = [...document.querySelectorAll('.otp-digit')].map(i => i.value).join('');
-    if (digits.length < 6) { setFieldError('otp', 'Entrez les 6 chiffres du code'); return; }
-
-    setLoading(2, true);
-
-    try {
-        const res = await fetch(`${API_BASE}/otp/verifier`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-            body: JSON.stringify({ telephone: registeredPhone, code: digits })
-        });
-
-        const data = await res.json();
-
-        if (data.success) {
+        if (response.ok && data.success) {
             goToStep(3);
         } else {
-            setFieldError('otp', data.message || 'Code incorrect');
-            showAlert(data.message || 'Code incorrect.');
+            const errors = data.errors || {};
+            const failedField = Object.keys(errors).find(field => registrationFields.includes(field));
+            if (failedField) {
+                const error = errors[failedField];
+                setFieldError(failedField, Array.isArray(error) ? error[0] : error);
+            }
+            showAlert(data.message || 'Inscription impossible. Vérifiez vos informations et réessayez.');
         }
-    } catch (e) {
-        showAlert('Erreur réseau. Réessayez.');
+    } catch (error) {
+        showAlert('Impossible de contacter le serveur. Vérifiez votre connexion.');
     } finally {
-        setLoading(2, false);
+        setLoading(false);
     }
-}
-
-async function resendOtp() {
-    if (!registeredPhone) return;
-    document.getElementById('resendBtn').disabled = true;
-
-    try {
-        await fetch(`${API_BASE}/envoyer-otp`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-            body: JSON.stringify({ telephone: registeredPhone })
-        });
-        showAlert('Code renvoyé !', 'success');
-        startResendTimer(60);
-    } catch (e) {
-        document.getElementById('resendBtn').disabled = false;
-    }
-}
-
-function startResendTimer(seconds) {
-    const btn   = document.getElementById('resendBtn');
-    const timer = document.getElementById('resendTimer');
-    btn.style.display = 'none';
-    timer.style.display = 'inline';
-    let s = seconds;
-    clearInterval(resendCountdown);
-    resendCountdown = setInterval(() => {
-        timer.textContent = `Renvoyer dans ${s}s`;
-        s--;
-        if (s < 0) {
-            clearInterval(resendCountdown);
-            btn.style.display = 'inline';
-            btn.disabled = false;
-            timer.style.display = 'none';
-        }
-    }, 1000);
 }
 
 // ── Auto uppercase parrainage ──────────────────────────────────────────────
 document.getElementById('code_parrainage').addEventListener('input', function() {
     this.value = this.value.toUpperCase();
 });
+
+document.getElementById('telephone').addEventListener('input', function() {
+    let digits = this.value.replace(/\D/g, '');
+    if (digits.startsWith('237') && digits.length > 9) digits = digits.slice(3);
+    this.value = digits.slice(0, 9);
+});
+
+updateRegistrationStep();
 </script>
 </body>
 </html>

@@ -187,16 +187,6 @@ class CoursService
             ];
         }
 
-        // Vérifier l'accessibilité
-        $accessible = $this->leconAccessible($user, $lecon);
-
-        if (!$accessible) {
-            return [
-                'success' => false,
-                'message' => 'Terminez les leçons précédentes pour accéder à celle-ci'
-            ];
-        }
-
         $progression = ProgressionLecon::where('user_id', $user->id)
             ->where('lecon_id', $leconId)
             ->first();
@@ -250,14 +240,6 @@ class CoursService
             ];
         }
 
-        // Vérifier l'accessibilité
-        if (!$this->leconAccessible($user, $lecon)) {
-            return [
-                'success' => false,
-                'message' => 'Terminez les leçons précédentes pour accéder à celle-ci'
-            ];
-        }
-
         $progression = ProgressionLecon::updateOrCreate(
             ['user_id' => $user->id, 'lecon_id' => $leconId],
             ['completee' => true, 'date_completion' => now()]
@@ -298,14 +280,6 @@ class CoursService
             return [
                 'success' => false,
                 'message' => 'Ce quiz n’est pas disponible pour votre permis'
-            ];
-        }
-
-        // Vérifier si toutes les leçons du chapitre sont terminées
-        if (!$this->toutesLeconsChapitreTerminees($user->id, $quiz->chapitre_id)) {
-            return [
-                'success' => false,
-                'message' => 'Terminez toutes les leçons du chapitre avant de passer le quiz'
             ];
         }
 
@@ -557,65 +531,6 @@ class CoursService
                 'progression_pratique' => $progressionPratique['global']['pourcentage']
             ]
         ];
-    }
-
-    private function leconAccessible(AutoEcoleUser $user, Lecon $lecon): bool
-    {
-        $chapitre = $lecon->chapitre;
-        $module = $chapitre->module;
-
-        if (!$this->modulePourPermis($user, $module)) {
-            return false;
-        }
-
-        // Vérifier les modules précédents
-        $modulesPrecedents = Module::where('type', $module->type)
-            ->where('ordre', '<', $module->ordre)
-            ->where('active', true)
-            ->where(function ($query) use ($user) {
-                $query->where('type_permis', 'tous')
-                    ->orWhere('type_permis', $user->type_permis);
-            })
-            ->get();
-
-        foreach ($modulesPrecedents as $modulePrecedent) {
-            foreach ($modulePrecedent->chapitres as $chap) {
-                if (!$this->chapitreQuizReussi($user->id, $chap->id)) {
-                    return false;
-                }
-            }
-        }
-
-        // Vérifier les chapitres précédents du même module
-        $chapitresPrecedents = Chapitre::where('module_id', $module->id)
-            ->where('ordre', '<', $chapitre->ordre)
-            ->where('active', true)
-            ->get();
-
-        foreach ($chapitresPrecedents as $chapPrecedent) {
-            if (!$this->chapitreQuizReussi($user->id, $chapPrecedent->id)) {
-                return false;
-            }
-        }
-
-        // Vérifier les leçons précédentes du même chapitre
-        $leconsPrecedentes = Lecon::where('chapitre_id', $chapitre->id)
-            ->where('ordre', '<', $lecon->ordre)
-            ->where('active', true)
-            ->get();
-
-        foreach ($leconsPrecedentes as $leconPrecedente) {
-            $progression = ProgressionLecon::where('user_id', $user->id)
-                ->where('lecon_id', $leconPrecedente->id)
-                ->where('completee', true)
-                ->first();
-
-            if (!$progression) {
-                return false;
-            }
-        }
-
-        return true;
     }
 
     private function modulePourPermis(AutoEcoleUser $user, Module $module): bool

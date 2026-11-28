@@ -42,19 +42,19 @@ class AuthController extends Controller
             }
 
             $validated = $request->validate([
-    'nom'              => 'required|string|max:255',
-    'prenom'           => 'required|string|max:255',
-    'telephone'        => 'required_without:email|nullable|string|unique:auto_ecole_users,telephone',
-    'email'            => 'required_without:telephone|nullable|email|unique:auto_ecole_users,email',
-    'password'         => 'required|string|min:6|confirmed',
-    'date_naissance'   => 'nullable|date',
-    'type_permis'      => 'required|in:permis_a,permis_b,permis_t',
-    'centre_examen_id' => 'nullable|exists:centres_examen,id',
-    'code_parrainage'  => 'required|string',
-    'otp_token'        => 'required_with:telephone|nullable|string',
-]);
+                'nom'              => 'required|string|max:255',
+                'prenom'           => 'required|string|max:255',
+                'telephone'        => 'required|string|unique:auto_ecole_users,telephone',
+                'email'            => 'prohibited',
+                'password'         => 'required|string|min:6|confirmed',
+                'date_naissance'   => 'nullable|date',
+                'type_permis'      => 'required|in:permis_a,permis_b,permis_t',
+                'centre_examen_id' => 'nullable|exists:centres_examen,id',
+                'code_parrainage'  => 'required|string',
+                'otp_token'        => 'required|string',
+            ]);
 
-            if (!empty($validated['telephone']) && !$this->careyOtpService->isVerified(
+            if (!$this->careyOtpService->isVerified(
                 $validated['telephone'],
                 'inscription',
                 $validated['otp_token']
@@ -66,7 +66,7 @@ class AuthController extends Controller
             }
 
             $result = $this->authService->inscription($validated);
-            if ($result['success'] && !empty($validated['telephone'])) {
+            if ($result['success']) {
                 $this->careyOtpService->consumeVerification($validated['telephone'], 'inscription');
             }
             return response()->json($result, $result['success'] ? 201 : 422);
@@ -202,102 +202,21 @@ class AuthController extends Controller
     }
 
     // ──────────────────────────────────────────
-// OTP Email — Envoi (renvoi manuel)
-// ──────────────────────────────────────────
-public function envoyerOtpEmail(Request $request): JsonResponse
-{
-    $request->validate(['email' => 'required|email']);
-
-    $user = \App\Models\AutoEcoleUser::where('email', $request->email)->first();
-    if (!$user) {
-        return response()->json(['success' => false, 'message' => 'Email introuvable'], 404);
-    }
-    if ($user->email_verified) {
-        return response()->json(['success' => false, 'message' => 'Email déjà vérifié'], 422);
-    }
-
-    $result = $this->authService->envoyerOtpEmail($request->email);
-    return response()->json($result, $result['success'] ? 200 : 500);
-}
-
-// ──────────────────────────────────────────
-// OTP Email — Vérification
-// ──────────────────────────────────────────
-public function verifierOtpEmail(Request $request): JsonResponse
-{
-    $request->validate([
-        'email' => 'required|email',
-        'code'  => 'required|string|size:6',
-    ]);
-
-    $result = $this->authService->verifierOtpEmail(
-        $request->email,
-        $request->code
-    );
-
-    return response()->json($result, $result['success'] ? 200 : 422);
-}
-    // ──────────────────────────────────────────
-    // Connexion Social (Google / Apple via Firebase)
-    // ──────────────────────────────────────────
-    public function socialLogin(Request $request): JsonResponse
-    {
-        $request->validate([
-            'firebase_token' => 'required|string',
-            'provider'       => 'required|in:google,apple',
-        ]);
-
-        $result = $this->authService->socialLogin(
-            $request->firebase_token,
-            $request->provider
-        );
-
-        $status = $result['success'] ? 200 : 422;
-        return response()->json($result, $status);
-    }
-
-    // ──────────────────────────────────────────
-    // Complétion du profil social
-    // ──────────────────────────────────────────
-    public function completerProfilSocial(Request $request): JsonResponse
-    {
-        $user = $request->user('api');
-        if (!$user) {
-            return response()->json(['success' => false, 'message' => 'Non authentifié'], 401);
-        }
-
-        $validated = $request->validate([
-            'nom'              => 'required|string|max:255',
-            'prenom'           => 'required|string|max:255',
-            'telephone'        => 'required|string|unique:auto_ecole_users,telephone,' . $user->id,
-            'type_permis'      => 'required|in:permis_a,permis_b,permis_t',
-            'centre_examen_id' => 'nullable|exists:centres_examen,id',
-            'code_parrainage'  => 'required|string',
-            'date_naissance'   => 'nullable|date',
-        ]);
-
-        $result = $this->authService->completerProfilSocial($user, $validated);
-        return response()->json($result, $result['success'] ? 200 : 422);
-    }
-
-    // ──────────────────────────────────────────
     // Connexion classique
     // ──────────────────────────────────────────
     public function connexion(Request $request): JsonResponse
     {
         $validated = $request->validate([
-    'telephone' => 'required_without:email|nullable|string',
-    'email'     => 'required_without:telephone|nullable|email',
-    'password'  => 'required|string',
-]);
+            'telephone' => 'required|string',
+            'email'     => 'prohibited',
+            'password'  => 'required|string',
+        ]);
 
         try {
-            // AuthController.php — méthode connexion()
-$result = $this->authService->connexion(
-    $validated['telephone'] ?? null,
-    $validated['email']     ?? null,
-    $validated['password']
-);
+            $result = $this->authService->connexion(
+                $validated['telephone'],
+                $validated['password']
+            );
             return response()->json($result, $result['success'] ? 200 : 401);
         } catch (\Exception $e) {
             return response()->json(['success' => false, 'message' => 'Erreur serveur'], 500);

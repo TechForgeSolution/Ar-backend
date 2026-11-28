@@ -110,3 +110,34 @@ it('permet de réinitialiser le mot de passe après vérification WhatsApp et r�
     expect(Hash::check('nouveau-mot-de-passe', $user->fresh()->password))->toBeTrue()
         ->and($user->tokens()->count())->toBe(0);
 });
+
+it('refuse les inscriptions et connexions par e-mail tout en conservant la connexion par téléphone', function () {
+    $parrain = createTelephoneOtpTestUser([
+        'telephone' => '612345670',
+        'code_parrainage' => 'PARRAIN123',
+    ]);
+
+    $this->postJson('/api/inscription', [
+        'nom' => 'Nouveau',
+        'prenom' => 'Compte',
+        'email' => 'compte@example.com',
+        'password' => 'mot-de-passe',
+        'password_confirmation' => 'mot-de-passe',
+        'type_permis' => 'permis_b',
+        'code_parrainage' => $parrain->code_parrainage,
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors(['telephone', 'email']);
+
+    $this->postJson('/api/connexion', [
+        'email' => 'compte@example.com',
+        'password' => 'mot-de-passe',
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors(['telephone', 'email']);
+
+    $user = createTelephoneOtpTestUser();
+    $this->postJson('/api/connexion', [
+        'telephone' => $user->telephone,
+        'password' => 'ancien-mot-de-passe',
+    ])->assertOk()
+        ->assertJsonPath('success', true);
+});
