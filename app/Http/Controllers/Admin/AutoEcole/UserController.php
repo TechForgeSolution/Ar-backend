@@ -167,6 +167,7 @@ class UserController extends Controller
         DB::transaction(function () use ($user) {
             $user->validated = true;
             $user->cours_debloques = true;
+            $user->premier_depot_at = $user->premier_depot_at ?? now();
 
             if (!$user->telephone_verified) {
                 $user->telephone_verified = true;

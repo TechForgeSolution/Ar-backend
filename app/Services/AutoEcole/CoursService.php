@@ -16,9 +16,7 @@ class CoursService
 {
     public function getStructureCours(AutoEcoleUser $user, string $type = 'theorique'): array
     {
-        // ✅ Nouveau: Vérifier si l'utilisateur a fait son premier dépôt
-        $premierDepotEffectue = $user->premier_depot_at !== null;
-        $cours_debloquer = $user->cours_debloques === true;
+        $coursActifs = $user->cours_debloques === true;
         $modules = Module::where('type', $type)
             ->where('active', true)
             ->where(function ($query) use ($user) {
@@ -58,7 +56,7 @@ class CoursService
                     }
 
                     // ✅ Nouveau: Si pas de premier dépôt, masquer le contenu mais montrer la structure
-                    if (!$cours_debloquer) {
+                    if (!$coursActifs) {
                         $lecons[] = [
                             'id' => $lecon->id,
                             'titre' => $lecon->titre,
@@ -87,7 +85,7 @@ class CoursService
                 }
 
                 // Vérifier si le quiz du chapitre est réussi
-                $quizReussi = $premierDepotEffectue ? $this->chapitreQuizReussi($user->id, $chapitre->id) : false;
+                $quizReussi = $coursActifs ? $this->chapitreQuizReussi($user->id, $chapitre->id) : false;
                 $chapitreComplete = $toutesLeconsCompletes && $quizReussi;
 
                 if (!$chapitreComplete) {
@@ -99,7 +97,7 @@ class CoursService
                 $quiz = $chapitre->quiz->first();
                 if ($quiz) {
                     $resultatQuiz = null;
-                    if ($premierDepotEffectue) {
+                    if ($coursActifs) {
                         $resultatQuiz = ResultatQuiz::where('user_id', $user->id)
                             ->where('quiz_id', $quiz->id)
                             ->where('reussi', true)
@@ -111,7 +109,7 @@ class CoursService
                         'titre' => $quiz->titre,
                         'note_passage' => $quiz->note_passage,
                         'duree_minutes' => $quiz->duree_minutes,
-                        'disponible' => $premierDepotEffectue && $toutesLeconsCompletes && $chapitresPrecedentsCompletes && $modulesPrecedentsCompletes,
+                        'disponible' => $coursActifs && $toutesLeconsCompletes && $chapitresPrecedentsCompletes && $modulesPrecedentsCompletes,
                         'reussi' => $resultatQuiz !== null,
                         'meilleure_note' => $resultatQuiz?->note
                     ];
@@ -124,7 +122,7 @@ class CoursService
                     'lecons' => $lecons,
                     'quiz' => $quizInfo,
                     'complete' => $chapitreComplete,
-                    'accessible' => $premierDepotEffectue && $modulesPrecedentsCompletes && $chapitresPrecedentsCompletes
+                    'accessible' => $coursActifs && $modulesPrecedentsCompletes && $chapitresPrecedentsCompletes
                 ];
 
                 if (!$chapitreComplete) {
@@ -149,9 +147,9 @@ class CoursService
 
         return [
             'success' => true,
-            'premier_depot_effectue' => $premierDepotEffectue, // ✅ Nouveau champ
+            'premier_depot_effectue' => $coursActifs,
             'modules' => $structuredModules,
-            'progression' => $premierDepotEffectue ? $this->calculerProgression($user, $type) : [
+            'progression' => $coursActifs ? $this->calculerProgression($user, $type) : [
                 'lecons' => ['total' => 0, 'completes' => 0, 'pourcentage' => 0.0],
                 'quiz' => ['total' => 0, 'reussis' => 0, 'pourcentage' => 0.0],
                 'global' => ['pourcentage' => 0.0, 'termine' => false]
@@ -161,13 +159,10 @@ class CoursService
 
     public function getLecon(AutoEcoleUser $user, int $leconId): array
     {
-        // ✅ Nouveau: Vérifier le premier dépôt pour accès au contenu
-        $premierDepotEffectue = $user->premier_depot_at !== null;
-
-        if (!$premierDepotEffectue) {
+        if (!$user->cours_debloques) {
             return [
                 'success' => false,
-                'message' => 'Effectuez un premier dépôt pour accéder au contenu des leçons'
+                'message' => 'Vos cours ne sont pas encore activés'
             ];
         }
 
@@ -216,11 +211,10 @@ class CoursService
 
     public function marquerLeconTerminee(AutoEcoleUser $user, int $leconId): array
     {
-        // ✅ Vérifier le premier dépôt
-        if (!$user->premier_depot_at) {
+        if (!$user->cours_debloques) {
             return [
                 'success' => false,
-                'message' => 'Effectuez un premier dépôt pour accéder aux cours'
+                'message' => 'Vos cours ne sont pas encore activés'
             ];
         }
 
@@ -259,11 +253,10 @@ class CoursService
 
     public function getQuiz(AutoEcoleUser $user, int $quizId): array
     {
-        // ✅ Vérifier le premier dépôt
-        if (!$user->premier_depot_at) {
+        if (!$user->cours_debloques) {
             return [
                 'success' => false,
-                'message' => 'Effectuez un premier dépôt pour accéder aux quiz'
+                'message' => 'Vos cours ne sont pas encore activés'
             ];
         }
 
@@ -323,11 +316,10 @@ class CoursService
 
     public function soumettreQuiz(AutoEcoleUser $user, int $quizId, array $reponses): array
 {
-    // ✅ Vérifier le premier dépôt
-    if (!$user->premier_depot_at) {
+    if (!$user->cours_debloques) {
         return [
             'success' => false,
-            'message' => 'Effectuez un premier dépôt pour passer les quiz'
+            'message' => 'Vos cours ne sont pas encore activés'
         ];
     }
 

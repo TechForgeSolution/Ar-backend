@@ -2,6 +2,10 @@
 
 use App\Models\AutoEcoleUser;
 use App\Models\User;
+use App\Models\Chapitre;
+use App\Models\Lecon;
+use App\Models\Module;
+use App\Services\AutoEcole\CoursService;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
@@ -71,8 +75,40 @@ it('permet à un utilisateur authentifié d’activer le compte et les cours san
 
     expect($student->validated)->toBeTrue()
         ->and($student->cours_debloques)->toBeTrue()
+        ->and($student->premier_depot_at)->not->toBeNull()
         ->and($student->telephone_verified)->toBeTrue()
         ->and($student->telephone_verified_at)->not->toBeNull()
         ->and($student->status_frais_formation)->toBe('non_paye')
         ->and($student->status_frais_inscription)->toBe('non_paye');
+
+    $module = Module::create([
+        'nom' => 'Cours théorique test',
+        'type' => 'theorique',
+        'type_permis' => 'tous',
+        'ordre' => 1,
+        'active' => true,
+    ]);
+    $chapitre = Chapitre::create([
+        'module_id' => $module->id,
+        'nom' => 'Chapitre test',
+        'ordre' => 1,
+        'active' => true,
+    ]);
+    $lecon = Lecon::create([
+        'chapitre_id' => $chapitre->id,
+        'titre' => 'Leçon test',
+        'contenu_texte' => 'Contenu disponible',
+        'ordre' => 1,
+        'active' => true,
+    ]);
+
+    $coursService = app(CoursService::class);
+    $structure = $coursService->getStructureCours($student->fresh(), 'theorique');
+    $leconResponse = $coursService->getLecon($student->fresh(), $lecon->id);
+
+    expect($structure['premier_depot_effectue'])->toBeTrue()
+        ->and($structure['modules'][0]['chapitres'][0]['accessible'])->toBeTrue()
+        ->and($structure['modules'][0]['chapitres'][0]['lecons'][0]['accessible'])->toBeTrue()
+        ->and($leconResponse['success'])->toBeTrue()
+        ->and($leconResponse['lecon']['contenu_texte'])->toBe('Contenu disponible');
 });
