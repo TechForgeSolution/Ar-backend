@@ -201,6 +201,29 @@
     line-height: 1.6;
   }
 
+  .credentials-list {
+    display: grid;
+    gap: 12px;
+    margin-bottom: 20px;
+    text-align: left;
+  }
+  .credential-item {
+    padding: 14px 16px;
+    border: 1px solid #e0e0e0;
+    border-radius: 10px;
+    background: #fafafa;
+  }
+  .credential-item span {
+    display: block;
+    margin-bottom: 4px;
+    color: #777;
+    font-size: 12px;
+  }
+  .credential-item strong {
+    display: block;
+    overflow-wrap: anywhere;
+  }
+
   .store-buttons {
     display: flex;
     flex-direction: column;
@@ -351,11 +374,28 @@
     <button class="btn-submit" id="btnSubmit" onclick="submit()">S'inscrire</button>
   </div>
 
-  <div class="success-screen" id="successView">
+  <div class="success-screen" id="credentialsView">
     <div class="success-icon">✓</div>
     <h3>Inscription réussie !</h3>
-    <p id="successMsg">Votre compte a été créé avec succès.<br>Téléchargez l'application pour continuer votre formation.</p>
+    <p>Avant de télécharger l’application, sauvegardez bien ces identifiants. Vous en aurez besoin pour vous connecter.</p>
+    <p>Conservez-les dans un endroit sûr et ne partagez jamais votre mot de passe.</p>
+    <div class="credentials-list">
+      <div class="credential-item">
+        <span>Numéro de téléphone</span>
+        <strong id="savedTelephone"></strong>
+      </div>
+      <div class="credential-item">
+        <span>Mot de passe</span>
+        <strong id="savedPassword"></strong>
+      </div>
+    </div>
+    <button class="btn-submit" type="button" onclick="continueToStores()">J’ai sauvegardé mes identifiants, continuer</button>
+  </div>
 
+  <div class="success-screen" id="successView">
+    <div class="success-icon">✓</div>
+    <h3>Téléchargez l’application</h3>
+    <p id="successMsg">Connectez-vous avec le numéro de téléphone et le mot de passe que vous venez de sauvegarder.</p>
     <div class="store-buttons">
       <a href="https://play.google.com/store/apps/details?id=com.anonymous.angeraphael&pcampaignid=web_share" target="_blank" rel="noopener noreferrer" class="btn-store playstore">
         <span class="store-text">
@@ -432,6 +472,14 @@ function setLoading(on) {
   }
 }
 
+function continueToStores() {
+  document.getElementById('savedPassword').textContent = '';
+  document.getElementById('password').value = '';
+  document.getElementById('password_confirmation').value = '';
+  document.getElementById('credentialsView').style.display = 'none';
+  document.getElementById('successView').style.display = 'block';
+}
+
 async function submit() {
   clearErrors();
 
@@ -470,13 +518,12 @@ async function submit() {
 
     if (data.success) {
       document.getElementById('formView').style.display = 'none';
-      const sv = document.getElementById('successView');
-      sv.style.display = 'block';
+      document.getElementById('savedTelephone').textContent = telephone;
+      document.getElementById('savedPassword').textContent = password;
+      document.getElementById('credentialsView').style.display = 'block';
       if (data.user) {
-        document.getElementById('successMsg').innerHTML =
-          `Bienvenue <strong>${data.user.prenom || prenom} ${data.user.nom || nom}</strong> !<br>` +
-          `Votre code de parrainage : <strong>${data.code_parrainage || ''}</strong><br><br>` +
-          `Téléchargez l'application. L'accès aux cours sera activé par l'administration.`;
+        document.getElementById('successMsg').textContent =
+          `Bienvenue ${data.user.prenom || prenom} ${data.user.nom || nom} ! Connectez-vous avec les identifiants sauvegardés.`;
       }
     } else {
       if (data.errors) {

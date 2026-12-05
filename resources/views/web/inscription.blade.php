@@ -688,6 +688,43 @@
             margin-bottom: 32px;
         }
 
+        .credentials-note {
+            padding: 14px 16px;
+            margin-bottom: 20px;
+            border-radius: var(--radius);
+            background: #FFF7ED;
+            color: #9A3412;
+            font-size: 0.85rem;
+            text-align: left;
+        }
+
+        .credentials-list {
+            display: grid;
+            gap: 12px;
+            margin-bottom: 24px;
+            text-align: left;
+        }
+
+        .credential-item {
+            padding: 14px 16px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            background: var(--surface2);
+        }
+
+        .credential-item span {
+            display: block;
+            margin-bottom: 4px;
+            color: var(--text-secondary);
+            font-size: 0.75rem;
+        }
+
+        .credential-item strong {
+            display: block;
+            overflow-wrap: anywhere;
+            font-size: 1rem;
+        }
+
         .store-buttons {
             display: flex;
             gap: 12px;
@@ -1033,14 +1070,37 @@
                     <button class="btn-back" id="btnBackRegistration" onclick="backRegistrationStep()">← Étape précédente</button>
                 </div>
 
-                {{-- ════ STEP 3: Success + store links ════ --}}
-                <div class="form-section fade-in" id="section-3">
+                {{-- ════ STEP 2: Save login credentials ════ --}}
+                <div class="form-section fade-in" id="section-2">
                     <div class="success-panel">
                         <div class="success-icon">
                             <svg width="36" height="36" fill="none" stroke="#10B981" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
                         </div>
                         <h3>Inscription réussie ! 🎉</h3>
-                        <p>Votre compte a été créé. Téléchargez notre application; l’administration activera votre accès aux cours.</p>
+                        <p>Avant de télécharger l’application, sauvegardez bien vos identifiants. Vous en aurez besoin pour vous connecter.</p>
+                        <div class="credentials-note">Conservez-les dans un endroit sûr et ne partagez jamais votre mot de passe.</div>
+                        <div class="credentials-list">
+                            <div class="credential-item">
+                                <span>Numéro de téléphone</span>
+                                <strong id="savedTelephone"></strong>
+                            </div>
+                            <div class="credential-item">
+                                <span>Mot de passe</span>
+                                <strong id="savedPassword"></strong>
+                            </div>
+                        </div>
+                        <button type="button" class="btn-primary" onclick="continueToStores()">J’ai sauvegardé mes identifiants, continuer</button>
+                    </div>
+                </div>
+
+                {{-- ════ STEP 3: Download the app ════ --}}
+                <div class="form-section fade-in" id="section-3">
+                    <div class="success-panel">
+                        <div class="success-icon">
+                            <svg width="36" height="36" fill="none" stroke="#10B981" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+                        </div>
+                        <h3>Téléchargez l’application</h3>
+                        <p>Connectez-vous avec le numéro de téléphone et le mot de passe que vous venez de sauvegarder.</p>
 
                         <div class="store-buttons">
                             <a href="{{ config('app.playstore_url') }}" target="_blank" rel="noopener noreferrer" class="store-btn">
@@ -1127,7 +1187,7 @@ function backRegistrationStep() {
 }
 
 function goToStep(step) {
-    [1, 3].forEach(s => {
+    [1, 2, 3].forEach(s => {
         const section = document.getElementById('section-' + s);
         if (section) section.classList.remove('active');
     });
@@ -1138,6 +1198,13 @@ function goToStep(step) {
     const section = document.getElementById('section-' + step);
     if (section) section.classList.add('active');
     clearAlert();
+}
+
+function continueToStores() {
+    document.getElementById('savedPassword').textContent = '';
+    document.getElementById('password').value = '';
+    document.getElementById('password_confirmation').value = '';
+    goToStep(3);
 }
 
 function setFieldError(id, msg) {
@@ -1231,7 +1298,9 @@ async function submitInscription() {
         const data = await response.json();
 
         if (response.ok && data.success) {
-            goToStep(3);
+            document.getElementById('savedTelephone').textContent = value('telephone');
+            document.getElementById('savedPassword').textContent = document.getElementById('password').value;
+            goToStep(2);
         } else {
             const errors = data.errors || {};
             const failedField = Object.keys(errors).find(field => registrationFields.includes(field));
