@@ -54,6 +54,10 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    'playstore_url' => env('APP_PLAYSTORE_URL', 'https://play.google.com/store/apps/details?id=com.anonymous.angeraphael&pcampaignid=web_share'),
+
+    'appstore_url' => env('APP_APPSTORE_URL', 'https://apps.apple.com/us/app/ange-raphael/id6774959395'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

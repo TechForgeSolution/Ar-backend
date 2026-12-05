@@ -17,7 +17,11 @@ class AuthService
     // INSCRIPTION
     // =========================================================================
 
-    public function inscription(array $data, bool $telephoneVerified = true): array
+    public function inscription(
+        array $data,
+        bool $telephoneVerified = true,
+        bool $activateAccount = false
+    ): array
     {
         Log::info('Début inscription', [
             'telephone'       => $data['telephone'],
@@ -52,12 +56,12 @@ class AuthService
                 'code_parrainage'    => $codeParrainage,
                 'parrain_id'         => $parrainId,
                 'profil_complet'     => true,
-                'telephone_verified' => $telephoneVerified,
-                'telephone_verified_at' => $telephoneVerified ? now() : null,
+                'telephone_verified' => $telephoneVerified || $activateAccount,
+                'telephone_verified_at' => ($telephoneVerified || $activateAccount) ? now() : null,
                 'email_verified'     => false,
                 'solde'              => 0,
-                'validated'          => false,
-                'cours_debloques'    => false,
+                'validated'          => $activateAccount,
+                'cours_debloques'    => $activateAccount,
             ]);
 
             Log::info('Utilisateur créé', [

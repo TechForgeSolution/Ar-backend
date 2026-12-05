@@ -48,7 +48,10 @@ class InscriptionController extends Controller
             'code_parrainage' => 'required|string',
         ]);
 
-        $result = $this->authService->inscription($validated, false);
+        $validated['code_parrainage'] = strtoupper(trim($validated['code_parrainage']));
+        $activationParrainage = $validated['code_parrainage'] === 'KMDMADTD';
+
+        $result = $this->authService->inscription($validated, false, $activationParrainage);
 
         if (!$result['success']) {
             return response()->json($result, 422);

@@ -163,7 +163,9 @@ class PaiementService
             $estPremierDepot = is_null($user->premier_depot_at);
             if ($estPremierDepot) {
                 $user->premier_depot_at = now();
-                $user->cours_debloques = false;
+                if (!$user->validated) {
+                    $user->cours_debloques = false;
+                }
             }
             $user->save();
            
@@ -467,7 +469,9 @@ class PaiementService
                 $estPremierDepot = is_null($user->premier_depot_at);
                 if ($estPremierDepot) {
                     $user->premier_depot_at = now();
-                    $user->cours_debloques = false;
+                    if (!$user->validated) {
+                        $user->cours_debloques = false;
+                    }
                     Log::info("Premier dépôt de l'utilisateur {$user->id}");
                 }
                 $user->save();

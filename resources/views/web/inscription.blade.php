@@ -1043,14 +1043,14 @@
                         <p>Votre compte a été créé. Téléchargez notre application; l’administration activera votre accès aux cours.</p>
 
                         <div class="store-buttons">
-                            <a href="{{ config('app.playstore_url', 'https://play.google.com/store/apps/details?id=com.anonymous.angeraphael') }}" target="_blank" class="store-btn">
+                            <a href="{{ config('app.playstore_url') }}" target="_blank" rel="noopener noreferrer" class="store-btn">
                                 <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M3.18 23.76c.34.19.72.24 1.08.15l11.36-11.36L12 9l-8.82 14.76zM20.5 10.5L17.88 9l-2.83 2.83 2.83 2.83L20.52 13.5c.72-.41.72-1.59-.02-2zM4.26.09C3.9.27 3.6.6 3.6 1.08v21.84c0 .36.18.66.42.84L15.36 12 4.26.09zM12 15l3.62 3.62L4.26 23.91c.24.12.48.09.72-.03L12 15z"/></svg>
                                 <span>
                                     <span class="store-btn-sub">Disponible sur</span>
                                     <span class="store-btn-name">Google Play</span>
                                 </span>
                             </a>
-                            <a href="{{ config('app.appstore_url', 'https://apps.apple.com') }}" target="_blank" class="store-btn">
+                            <a href="{{ config('app.appstore_url') }}" target="_blank" rel="noopener noreferrer" class="store-btn">
                                 <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
                                 <span>
                                     <span class="store-btn-sub">Télécharger sur</span>
